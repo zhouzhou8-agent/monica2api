@@ -46,6 +46,11 @@ def resolve_project_path(value: str | Path) -> Path:
 DEFAULT_FALLBACK_MODEL = os.getenv("DEFAULT_FALLBACK_MODEL", "gemini-3-flash")
 
 DEFAULT_MODELS = [
+    "gpt-6.1-sol",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "gemini-4-argon",
+    "gemini-3.8-flash",
     "gemini-3-flash",
     "gpt-6-luna",
     "deepseek-v4.1-flash",

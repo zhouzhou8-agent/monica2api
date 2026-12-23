@@ -660,7 +660,7 @@
     <div class="nav-actions">
       <div class="auth-input-wrap" title="管理 API Key (自动保存至本地)">
         <span style="font-size: 11px; color: var(--text-tertiary);">KEY:</span>
-        <input type="password" id="input-api-key" placeholder="API Key" onchange="saveApiKey(this.value)" />
+        <input type="password" id="input-api-key" placeholder="API Key" oninput="apiKey=this.value.trim();localStorage.setItem('monica_admin_api_key',apiKey)" onchange="saveApiKey(this.value)" />
       </div>
       <button class="btn btn-secondary btn-sm" onclick="refreshCurrentTab()" title="刷新数据">🔄 刷新</button>
     </div>
@@ -715,6 +715,24 @@
           <div class="metric-sub">
             <span id="stat-warmer-desc">游标低频保活</span>
           </div>
+        </div>
+      </div>
+
+      <!-- 已有账号登录添加 -->
+      <div class="table-container" style="margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 2px;">
+          <strong style="font-size: 14px;">添加已有 Monica 账号</strong>
+          <input type="email" class="search-input" id="login-email" placeholder="Monica 邮箱" autocomplete="username" style="width: 220px;" />
+          <input type="password" class="search-input" id="login-password" placeholder="Monica 密码" autocomplete="current-password" style="width: 200px;" />
+          <button class="btn btn-sm" id="login-btn" onclick="loginAccount()">登录并添加</button>
+          <span style="font-size: 12px; color: var(--text-tertiary);">先在右上角填 API Key，再填邮箱密码。密码只提交到本服务登录 Monica。</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 2px 4px;">
+          <strong style="font-size: 14px;">或导入 Cookie</strong>
+          <input type="email" class="search-input" id="cookie-email" placeholder="Monica 邮箱（可选）" style="width: 220px;" />
+          <input type="text" class="search-input" id="cookie-value" placeholder="粘贴 Monica 请求的完整 Cookie 头" autocomplete="off" style="flex: 1; min-width: 260px;" />
+          <button class="btn btn-sm" id="cookie-btn" onclick="addCookieAccount()">导入 Cookie</button>
+          <span style="font-size: 12px; color: var(--text-tertiary);">邮箱密码登录被 Monica 验证码拦时用这个：Monica 网页登录后 F12 → 网络 → 刷新 → 点 api.monica.im 的请求 → 复制请求头里的 Cookie 整行。</span>
         </div>
       </div>
 
@@ -1146,20 +1164,44 @@
           <div style="display: flex; align-items: center; gap: 12px;">
             <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">选择测试模型:</span>
             <select id="chat-model-select" style="padding: 6px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; color: var(--mocha-dark); background: var(--bg-surface); outline: none;">
-              <optgroup label="🌟 官方免费模型 (Monica 免费开放)">
-                <option value="gpt-6-luna">GPT-6 Luna (gpt-6-luna)</option>
-                <option value="deepseek-v4.1-flash">DeepSeek-V4.1-Flash (deepseek-v4.1-flash)</option>
-                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)</option>
-                <option value="qwen3.8-flash">Qwen3.8 Flash (qwen3.8-flash)</option>
-                <option value="glm-5.3-flash">GLM 5.3 Flash (glm-5.3-flash)</option>
-                <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite (gemini-3.1-flash-lite)</option>
-                <option value="gemini-3-flash" selected>Gemini 3 Flash (gemini-3-flash)</option>
-                <option value="claude-haiku-5-5">Claude Haiku 5.5 (claude-haiku-5-5)</option>
-
+              <optgroup label="高级模型（付费）">
+                <option value="claude-sonnet-5-6" selected>claude-sonnet-5-6</option>
+                <option value="gpt-6.3-astra">gpt-6.3-astra</option>
+                <option value="gemini-4-neon">gemini-4-neon</option>
+                <option value="gpt-6.2-sol">gpt-6.2-sol</option>
+                <option value="gpt-6.2-astra">gpt-6.2-astra</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+                <option value="kimi-k3.1-pro">kimi-k3.1-pro</option>
+                <option value="gemini-4-carbon">gemini-4-carbon</option>
+                <option value="gpt-6.1-terra">gpt-6.1-terra</option>
+                <option value="gemini-4-argon">gemini-4-argon</option>
+                <option value="gpt-6.1-sol">gpt-6.1-sol</option>
+                <option value="claude-sonnet-5-5">claude-sonnet-5-5</option>
+                <option value="gpt-6-sol">gpt-6-sol</option>
+                <option value="claude-opus-5-5">claude-opus-5-5</option>
+                <option value="grok-4.7">grok-4.7</option>
+                <option value="gpt-6-astra">gpt-6-astra</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                <option value="glm-5.3">glm-5.3</option>
+                <option value="qwen3.8-max">qwen3.8-max</option>
+                <option value="kimi-k3">kimi-k3</option>
+                <option value="gpt-5.5">gpt-5.5</option>
+                <option value="claude-sonnet-4-6">claude-sonnet-4-6</option>
+                <option value="gemini-3.1-pro">gemini-3.1-pro</option>
+                <option value="nano-banana-2">nano-banana-2</option>
+                <option value="claude-opus-4-6">claude-opus-4-6</option>
+                <option value="claude-sonnet-4-5">claude-sonnet-4-5</option>
+                <option value="gpt-4o">gpt-4o</option>
               </optgroup>
-              <optgroup label="🔧 基础通用模型">
-                <option value="gpt-4o">GPT-4o (gpt-4o)</option>
-                <option value="gpt-4o-mini">GPT-4o Mini (gpt-4o-mini)</option>
+              <optgroup label="基础模型（免费）">
+                <option value="claude-haiku-5-5">claude-haiku-5-5</option>
+                <option value="gpt-6-luna">gpt-6-luna</option>
+                <option value="deepseek-v4.1-flash">deepseek-v4.1-flash</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="qwen3.8-flash">qwen3.8-flash</option>
+                <option value="glm-5.3-flash">glm-5.3-flash</option>
+                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+                <option value="gemini-3-flash">gemini-3-flash</option>
               </optgroup>
             </select>
           </div>
@@ -1225,7 +1267,7 @@ client = OpenAI(
 
 # 自由调用 7 款官方免费模型中的任意一款：
 response = client.chat.completions.create(
-    model="gpt-6-luna",  # 或 deepseek-v4.1-flash, gemini-3.5-flash-lite, qwen3.8-flash 等
+    model="claude-sonnet-5-6",  # 或 deepseek-v4.1-flash, gemini-3.5-flash-lite, qwen3.8-flash 等
     messages=[
         {"role": "user", "content": "你好，请介绍一下你自己！"}
     ],
@@ -1391,6 +1433,59 @@ for chunk in response:
     }
 
     /* ==================== 1. 账号资产池治理 ==================== */
+    async function loginAccount() {
+      const keyInput = document.getElementById('input-api-key');
+      if (keyInput && keyInput.value.trim()) saveApiKey(keyInput.value);
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-btn');
+      if (!email || !password) { showToast('请填邮箱和密码', 'warn'); return; }
+      btn.disabled = true; btn.textContent = '登录中...';
+      try {
+        const res = await fetch('/admin/accounts/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        document.getElementById('login-password').value = '';
+        showToast('账号添加成功', 'ok');
+        await loadAccounts();
+      } catch (e) {
+        showToast('添加失败: ' + e.message, 'err');
+      } finally {
+        btn.disabled = false; btn.textContent = '登录并添加';
+      }
+    }
+
+    async function addCookieAccount() {
+      const keyInput = document.getElementById('input-api-key');
+      if (keyInput && keyInput.value.trim()) saveApiKey(keyInput.value);
+      const email = document.getElementById('cookie-email').value.trim();
+      const cookie = document.getElementById('cookie-value').value.trim().replace(/^cookie:\s*/i, '');
+      const btn = document.getElementById('cookie-btn');
+      if (!cookie || !cookie.includes('=')) { showToast('请粘贴完整 Cookie 头', 'warn'); return; }
+      btn.disabled = true; btn.textContent = '导入中...';
+      try {
+        const res = await fetch('/admin/accounts/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+          body: JSON.stringify({ email, cookie, probe: true })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || data.error?.message || `HTTP ${res.status}`);
+        if (!data.added && !data.updated) throw new Error('服务端未接收该账号（added=0），请填邮箱后重试');
+        document.getElementById('cookie-value').value = '';
+        showToast('Cookie 导入成功', 'ok');
+        await loadAccounts();
+      } catch (e) {
+        showToast('导入失败: ' + e.message, 'err');
+      } finally {
+        btn.disabled = false; btn.textContent = '导入 Cookie';
+      }
+    }
+
     async function loadAccounts() {
       try {
         const res = await fetch('/admin/accounts/detail', {
@@ -2000,7 +2095,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="gpt-6-luna",
+    model="claude-sonnet-5-6",
     messages=[{"role": "user", "content": "你好，请介绍一下你自己！"}],
     stream=True
 )

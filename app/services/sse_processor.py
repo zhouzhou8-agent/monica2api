@@ -168,6 +168,14 @@ def _is_quota_exceeded(err_obj: Any) -> bool:
     return False
 
 
+
+def _image_markdown(agent_status: dict) -> str:
+    """draw_image 结果事件里带 image_url，转成 Markdown 图片。"""
+    if agent_status.get("type") != "draw_img_result":
+        return ""
+    url = (agent_status.get("metadata") or {}).get("image_url") or ""
+    return f"\n\n![image]({url})\n\n" if url else ""
+
 async def process_monica_sse_stream(response, model: str, raise_safety_refusal: bool = False) -> AsyncIterator[str]:
     """边读取边转换，并确保请求结束或客户端断开时释放上游连接。"""
     chat_id = _generate_chat_id()
@@ -224,6 +232,18 @@ async def process_monica_sse_stream(response, model: str, raise_safety_refusal: 
             finished = bool(event.get("finished"))
             agent_status = event.get("agent_status") or {}
             status_type = agent_status.get("type")
+
+            image_md = _image_markdown(agent_status)
+            if image_md:
+                if think_mode:
+                    image_md = "</think>" + image_md
+                    think_mode = False
+                delta = {"content": image_md}
+                if not role_sent:
+                    delta["role"] = "assistant"
+                    role_sent = True
+                yield _chunk(chat_id, created, model, delta)
+                continue
 
             if status_type == "thinking":
                 if not think_mode:
@@ -321,6 +341,13 @@ async def collect_monica_sse_to_completion(response, model: str, raise_safety_re
             agent_status = event.get("agent_status") or {}
             status_type = agent_status.get("type")
 
+            image_md = _image_markdown(agent_status)
+            if image_md:
+                if think_mode:
+                    full_content.append("</think>")
+                    think_mode = False
+                full_content.append(image_md)
+                continue
             if status_type == "thinking":
                 if not think_mode:
                     full_content.append("<think>")

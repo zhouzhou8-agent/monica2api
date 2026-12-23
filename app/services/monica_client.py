@@ -36,8 +36,38 @@ BOT_CHAT_URL = "https://api.monica.im/api/custom_bot/chat"
 CUSTOM_BOT_CHAT_URL = "https://api.monica.im/api/custom_bot/preview_chat"
 DEFAULT_CLIENT_ID = os.getenv("MONICA_CLIENT_ID") or str(uuid.uuid4())
 
-# 8 official free models whitelist
+# Models advertised in /v1/models. This is not a whitelist: any model ID
+# the caller's Monica account can use is passed through (see
+# normalize_model_name), so newer paid models work without a code change.
 OFFICIAL_MODELS = [
+    "claude-sonnet-5-6",
+    "gpt-6.3-astra",
+    "gemini-4-neon",
+    "gpt-6.2-sol",
+    "gpt-6.2-astra",
+    "gemini-4-hydrogen",
+    "kimi-k3.1-pro",
+    "gemini-4-carbon",
+    "gpt-6.1-terra",
+    "gemini-4-argon",
+    "gpt-6.1-sol",
+    "claude-sonnet-5-5",
+    "gpt-6-sol",
+    "claude-opus-5-5",
+    "grok-4.7",
+    "gpt-6-astra",
+    "gemini-3.8-flash",
+    "glm-5.3",
+    "qwen3.8-max",
+    "kimi-k3",
+    "gpt-5.5",
+    "claude-sonnet-4-6",
+    "gemini-3.1-pro",
+    "nano-banana-2",
+    "claude-opus-4-6",
+    "claude-sonnet-4-5",
+    "gpt-4o",
+    "claude-haiku-5-5",
     "gpt-6-luna",
     "deepseek-v4.1-flash",
     "gemini-3.5-flash-lite",
@@ -45,11 +75,20 @@ OFFICIAL_MODELS = [
     "glm-5.3-flash",
     "gemini-3.1-flash-lite",
     "gemini-3-flash",
-    "claude-haiku-5-5",
 ]
 
 MODEL_MAP = {
-    # 8 official free models
+    # Latest paid / advanced models
+    "gpt-6.1-sol": "gpt-6.1-sol",
+    "gpt-6-1-sol": "gpt-6.1-sol",
+    "claude-opus-5-5": "claude-opus-5-5",
+    "claude-opus-5.5": "claude-opus-5-5",
+    "claude-sonnet-5-5": "claude-sonnet-5-5",
+    "claude-sonnet-5.5": "claude-sonnet-5-5",
+    "gemini-4-argon": "gemini-4-argon",
+    "gemini-3.8-flash": "gemini-3.8-flash",
+    "gemini-3-8-flash": "gemini-3.8-flash",
+    # Basic models
     "gpt-6-luna": "gpt-6-luna",
     "deepseek-v4.1-flash": "deepseek-v4.1-flash",
     "gemini-3.5-flash-lite": "gemini-3.5-flash-lite",
@@ -70,6 +109,15 @@ MODEL_MAP = {
 }
 
 CHAT_MODEL_MAP = {
+    "gpt-6.1-sol": "gpt_6_1_sol_chat",
+    "gpt-6-1-sol": "gpt_6_1_sol_chat",
+    "claude-opus-5-5": "claude_opus_5_5",
+    "claude-opus-5.5": "claude_opus_5_5",
+    "claude-sonnet-5-5": "claude_sonnet_5_5",
+    "claude-sonnet-5.5": "claude_sonnet_5_5",
+    "gemini-4-argon": "gemini_4_argon",
+    "gemini-3.8-flash": "gemini_3_8_flash",
+    "gemini-3-8-flash": "gemini_3_8_flash",
     "gpt-6-luna": "gpt_6_luna_chat",
     "deepseek-v4.1-flash": "deepseek_v4_1_flash",
     "deepseek-v4-1-flash": "deepseek_v4_1_flash",
@@ -92,31 +140,37 @@ DEFAULT_FALLBACK_CHAT_MODEL = CHAT_MODEL_MAP.get(DEFAULT_FALLBACK_MODEL, "gemini
 
 
 def is_supported_model(model: str | None) -> bool:
-    """Check if requested model is in official whitelist or known aliases."""
-    if not model:
-        return False
-    m = model.strip()
-    return m in OFFICIAL_MODELS or m in MODEL_MAP
+    """Any non-empty model ID is accepted and passed through to Monica.
+
+    Whether the account may actually use it (paid vs basic) is decided by
+    Monica server-side, so new models need no code change here.
+    """
+    return bool(model and model.strip())
 
 
 def normalize_model_name(model: str | None) -> str:
-    """Normalize requested model name against the 8 official free models whitelist.
-
-    Any model outside the whitelist is automatically normalized to gemini-3-flash.
-    """
+    """Map known aliases; pass unknown model IDs through unchanged."""
     req = (model or "").strip()
     if not req:
         return DEFAULT_FALLBACK_MODEL
-    mapped = MODEL_MAP.get(req)
-    if mapped:
-        return mapped
-    logger.info("Model '%s' unrecognized, falling back to '%s'", req, DEFAULT_FALLBACK_MODEL)
-    return DEFAULT_FALLBACK_MODEL
+    return MODEL_MAP.get(req, req)
+
+
+def _derive_chat_model(use_model: str) -> str:
+    """Derive Monica's internal chat_model from a use_model ID.
+
+    Follows the observed naming: dots/dashes become underscores, and the
+    GPT family carries a `_chat` suffix (gpt-6-luna -> gpt_6_luna_chat).
+    """
+    derived = use_model.replace(".", "_").replace("-", "_")
+    if use_model.startswith("gpt") and not derived.endswith("_chat"):
+        derived += "_chat"
+    return derived
 
 
 def _modern_model(model: str) -> tuple[str, str]:
     norm = normalize_model_name(model)
-    return norm, CHAT_MODEL_MAP.get(norm, DEFAULT_FALLBACK_CHAT_MODEL)
+    return norm, CHAT_MODEL_MAP.get(norm) or _derive_chat_model(norm)
 
 def model_to_bot(model: str) -> str:
     _, chat_model = _modern_model(model)
@@ -393,7 +447,7 @@ async def convert_to_web_chat_payload(
         parent_id = item_id
 
     skills = [
-        {"uid": name, "enable": name == "artifacts"}
+        {"uid": name, "enable": name in ("web_access", "draw_image", "code_interpreter", "artifacts")}
         for name in ("web_access", "draw_image", "book_calendar", "code_interpreter", "artifacts")
     ]
 

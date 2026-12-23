@@ -33,8 +33,8 @@ class IdsRequest(BaseModel):
 
 def _account_items(body: AccountsAddRequest) -> list[dict[str, Any]]:
     items = list(body.accounts)
-    if body.email:
-        items.append({"email": body.email, "password": body.password or "",
+    if body.email or body.cookie or body.cookie_header:
+        items.append({"email": body.email or "", "password": body.password or "",
                       "cookie": body.cookie or body.cookie_header or "",
                       "disabled": body.disabled})
     return items
